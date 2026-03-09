@@ -1,0 +1,122 @@
+server:
+  port: 8052
+
+chippay:
+  deposit:
+    url: https://payment.com
+    companyId: 123123
+    callbackUrl: https://www.google.com
+    goodsName: easyshop
+    coin: 5
+    algorithm:
+      key: RSA
+      signature: SHA256withRSA
+
+linkpay:
+  orderNumberPrefix: lp
+  transferPrefix: lpt
+
+sql:
+  limit-size: 3000
+
+
+spring:
+  application:
+    name: linkpay-order-base
+
+  datasource:
+    dynamic:
+      enabled: true #启用动态数据源，默认true
+      primary: master #设置默认的数据源或者数据源组,默认值即为master
+      strict: false #严格匹配数据源,默认false. true未匹配到指定数据源时抛异常,false使用默认数据源
+      grace-destroy: false #是否优雅关闭数据源，默认为false，设置为true时，关闭数据源时如果数据源中还存在活跃连接，至多等待10s后强制关闭
+      datasource:
+        master:
+          url: jdbc:mysql://127.0.0.1:3311/linkpay_order
+          username: root
+          password: 123456
+          driver-class-name: com.mysql.jdbc.Driver
+        slave_1:
+          url: jdbc:mysql://127.0.0.1:3311/linkpay_order
+          username: root
+          password: 123456
+          driver-class-name: com.mysql.jdbc.Driver
+
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      database: 0
+
+
+  cloud:
+    nacos:
+      discovery:
+        #是否启用
+        enabled: true
+        server-addr: 127.0.0.1:8848
+        group: "SERVICE_GROUP"
+    alibaba:
+      seata:
+        tx-service-group: my_test_tx_group
+
+  jackson:
+    date-format: org.openapitools.RFC3339DateFormat
+    serialization:
+      WRITE_DATES_AS_TIMESTAMPS: false
+
+# custom setting
+  auth:
+    accessTokenDuration: 600 #秒
+    refreshTokenDuration: 2592000 #秒
+
+logging:
+  level:
+    org:
+      springframework: INFO
+    com:
+      linkpay:
+        orderBase:
+          mapper: DEBUG
+    io:
+      seata: DEBUG
+
+seata:
+  enabled: true
+  data-source-proxy-mode: XA
+  application-id: ${spring.application.name}
+  tx-service-group: my_test_tx_group
+
+#  config:
+#    type: file
+  registry:
+    type: nacos
+    nacos:
+      # 需要和 server 端保持一致，即 server 在 nacos 中的名称，默认为 seata-server
+      application: seata-server
+      server-addr: '127.0.0.1:8848'
+      namespace: ''
+      group: 'SEATA_GROUP'
+      username: 'nacos'
+      password: 'nacos'
+
+  service:
+    vgroupMapping:
+      my_test_tx_group: default
+    default:
+      grouplist: "127.0.0.1:8091"
+    enableDegrade: false
+    disableGlobalTransaction: false
+
+xxl:
+  job:
+    admin:
+      addresses: 127.0.0.1:8056/xxl-job-admin
+    accessToken: default_token
+    executor:
+      appname: ${spring.application.name}
+      address:
+      ip: host.docker.internal
+      port: 8052
+      logpath: ./logs
+      logretentiondays: 30
